@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Palesa – AI Math Tutor (Gr 10–12)</title>
+  <meta name="description" content="Palesa helps Grade 10–12 learners with explanations, visuals, and practice questions." />
+  <style>
+    :root{
+      --bg:#0f172a;           /* slate-900 */
+      --card:#111827;         /* gray-900 */
+      --muted:#1f2937;        /* gray-800 */
+      --accent:#10b981;       /* emerald-500 */
+      --accent-2:#22d3ee;     /* cyan-400 */
+      --text:#e5e7eb;         /* gray-200 */
+      --text-dim:#9ca3af;     /* gray-400 */
+      --danger:#ef4444;       /* red-500 */
+      --warning:#f59e0b;      /* amber-500 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,#0b1220, #0f172a 35%, #0b1220 100%);
+      color:var(--text); font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:38px;height:38px;border-radius:10px;background:conic-gradient(from 0deg, var(--accent), var(--accent-2));display:grid;place-items:center;color:#001b1b;font-weight:800}
+    h1{margin:0;font-size:22px;letter-spacing:.2px}
+    .subtitle{color:var(--text-dim);margin:4px 0 0}
+
+    .app{display:grid;grid-template-columns:320px 1fr;gap:18px}
+    @media (max-width:980px){.app{grid-template-columns:1fr}}
+
+    .panel{background:rgba(17,24,39,.7);backdrop-filter:blur(6px);border:1px solid #223047;border-radius:16px}
+    .left{padding:18px}
+
+    .section-title{font-size:13px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.12em;margin:8px 0 10px}
+
+    .mode{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{border:1px solid #2b3a4e;background:#0b1424;color:var(--text);padding:8px 10px;border-radius:999px;cursor:pointer;font-size:14px}
+    .chip.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(16,185,129,.15) inset}
+
+    .tool{margin-top:16px;padding:12px;border:1px dashed #2b3a4e;border-radius:12px;background:#0b1424}
+    .tool label{display:block;font-size:12px;color:var(--text-dim);margin-bottom:6px}
+    .tool input,.tool select,.tool textarea{
+      width:100%;background:#0a1221;color:var(--text);border:1px solid #253247;border-radius:10px;padding:10px 12px;font-size:14px
+    }
+
+    .btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg, var(--accent), var(--accent-2));color:#041015;border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+    .btn.secondary{background:#0a1221;color:var(--text);border:1px solid #253247}
+    .btn.ghost{background:transparent;color:var(--text-dim);border:1px dashed #2b3a4e}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+
+    .right{display:grid;grid-template-rows:auto 1fr auto;min-height:70vh}
+
+    .chat{padding:16px;overflow:auto;border-top-left-radius:16px;border-top-right-radius:16px}
+    .msg{display:grid;grid-template-columns:40px 1fr;gap:12px;margin:10px 0}
+    .avatar{width:40px;height:40px;border-radius:12px;background:radial-gradient(circle at 30% 20%, var(--accent), var(--accent-2));display:grid;place-items:center;color:#06211d;font-weight:900}
+    .bubble{background:#0b1424;border:1px solid #223047;border-radius:14px;padding:12px}
+    .bubble.palesa{background:linear-gradient(180deg,#0b1424,#0b1628);border-color:#234154}
+    .bubble .meta{font-size:12px;color:var(--text-dim);margin-bottom:6px}
+
+    .composer{display:flex;gap:10px;padding:14px;border-top:1px solid #223047;background:#0b1424;border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+    .composer input{flex:1;background:#0a1221;color:var(--text);border:1px solid #253247;border-radius:12px;padding:12px 14px}
+
+    .pillbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .pill{font-size:12px;background:#0a1221;border:1px solid #253247;color:var(--text-dim);padding:6px 10px;border-radius:999px;cursor:pointer}
+
+    /* Visual playground */
+    .workspace{margin-top:14px;border:1px solid #223047;border-radius:14px;overflow:hidden}
+    .tabs{display:flex;border-bottom:1px solid #223047;background:#0a1221}
+    .tab{padding:10px 12px;cursor:pointer;font-size:14px;border-right:1px solid #223047;color:var(--text-dim)}
+    .tab.active{background:#111b2a;color:var(--text)}
+    .tabpanes{padding:12px}
+    canvas,svg{max-width:100%;height:auto}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    @media (max-width:820px){.grid{grid-template-columns:1fr}}
+
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-weight:700;background:#09121f;border:1px solid #223047;border-radius:8px;padding:2px 6px;color:#9ccfd1}
+
+    .footer{opacity:.8;font-size:12px;margin-top:10px}
+    .tick{font-size:11px;color:var(--text-dim)}
+
+    /* MCQ styles */
+    .options{display:grid;gap:8px;margin:10px 0}
+    .option{padding:10px;border:1px solid #253247;border-radius:10px;background:#0a1221;cursor:pointer}
+    .option.correct{border-color:var(--accent)}
+    .option.incorrect{border-color:var(--danger)}
+  </style>
+  <!-- KaTeX for math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+  <!-- math.js for safe math evaluation -->
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <h1>Palesa — AI Math Tutor</h1>
+        <p class="subtitle">For Grade 10–12 • Visual explanations • Practice checks</p>
+      </div>
+    </div>
+
+    <div class="app">
+      <!-- LEFT SIDEBAR: Controls -->
+      <aside class="panel left">
+        <div class="section-title">Mode</div>
+        <div class="mode" id="modeBar">
+          <button class="chip active" data-mode="chat">Explain</button>
+          <button class="chip" data-mode="visual">Visualise</button>
+          <button class="chip" data-mode="quiz">Practice</button>
+        </div>
+
+        <div class="tool" id="topicTool">
+          <label>Topic</label>
+          <select id="topic">
+            <option value="auto">Auto-detect</option>
+            <option value="algebra">Algebra</option>
+            <option value="quadratics">Quadratics</option>
+            <option value="functions">Functions & Graphs</option>
+            <option value="trig">Trigonometry</option>
+            <option value="geometry">Euclidean Geometry</option>
+            <option value="exponents">Exponents & Logs</option>
+            <option value="probability">Probability</option>
+            <option value="calculus">Intro Calculus (limits & diff)</option>
+          </select>
+        </div>
+
+        <div class="tool" id="visualTool" style="display:none">
+          <label>Visualiser</label>
+          <select id="vizKind">
+            <option value="parabola">Parabola: y = a(x - h)^2 + k</option>
+            <option value="line">Straight Line: y = mx + c</option>
+            <option value="trig">Unit Circle (sin/cos)</option>
+            <option value="triangle">Right Triangle (SOH·CAH·TOA)</option>
+          </select>
+          <div id="vizControls" style="margin-top:8px"></div>
+          <div class="pillbar">
+            <span class="pill" id="btnSnapshot">Save snapshot</span>
+            <span class="pill" id="btnResetViz">Reset</span>
+          </div>
+        </div>
+
+        <div class="tool" id="quizTool" style="display:none">
+          <label>Practice Generator</label>
+          <div class="grid">
+            <div>
+              <label>Topic</label>
+              <select id="qTopic">
+                <option value="quadratics">Quadratics</option>
+                <option value="trig">Trigonometry</option>
+                <option value="functions">Functions</option>
+                <option value="exponents">Exponents & Logs</option>
+                <option value="probability">Probability</option>
+              </select>
+            </div>
+            <div>
+              <label>Difficulty</label>
+              <select id="qDiff">
+                <option value="1">★</option>
+                <option value="2" selected>★★</option>
+                <option value="3">★★★</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="btnNewQ">New question</button>
+            <button class="btn secondary" id="btnReveal">Hint</button>
+            <button class="btn ghost" id="btnSolution">Solution</button>
+          </div>
+        </div>
+
+        <div class="footer">
+          <div class="tick">Tip: Try prompts like <span class="kbd">factor x^2-5x+6</span> or <span class="kbd">solve 2sin(θ)=√3</span>.</div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: Chat + Visual Workspace -->
+      <section class="panel right">
+        <div class="chat" id="chat"></div>
+        <div class="composer">
+          <input id="input" placeholder="Ask Palesa anything (e.g., ‘Explain completing the square’, ‘Graph y=2(x-1)^2-3’)…" />
+          <button class="btn" id="send">Ask</button>
+        </div>
+
+        <div class="workspace" id="workspace">
+          <div class="tabs">
+            <div class="tab active" data-tab="board">Board</div>
+            <div class="tab" data-tab="snapshots">Snapshots</div>
+          </div>
+          <div class="tabpanes">
+            <div id="pane-board">
+              <div id="board"></div>
+            </div>
+            <div id="pane-snapshots" style="display:none">
+              <div id="snapsEmpty" class="tick">No snapshots yet. Use “Save snapshot”.</div>
+              <div id="snaps" class="grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+<script>
+/***********************
+ * Utilities
+ ***********************/
+const $ = (s,root=document)=>root.querySelector(s);
+const $$ = (s,root=document)=>Array.from(root.querySelectorAll(s));
+const chat = $('#chat');
+const input = $('#input');
+const sendBtn = $('#send');
+const board = $('#board');
+let snapshots = [];
+
+function renderKatex(root=document){
+  if(window.renderMathInElement){
+    renderMathInElement(root, {delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}]});
+  }
+}
+
+function addMsg(html, from='palesa'){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg';
+  const avatar = `<div class="avatar">${from==='palesa'?'P':'U'}</div>`;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + (from==='palesa'?'palesa':'');
+  bubble.innerHTML = html;
+  wrap.innerHTML = avatar;
+  wrap.appendChild(bubble);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+  renderKatex(bubble);
+}
+
+function fmtMath(s){
+  return `<span>$$${s}$$</span>`
+}
+
+/***********************
+ * Topic detection & explainers (rule-based)
+ ***********************/
+function detectTopic(text){
+  const t = text.toLowerCase();
+  if(/(sin|cos|tan|θ|degrees|radians|trig)/.test(t)) return 'trig';
+  if(/(parabola|quadratic|x\^2|roots|discriminant|vertex)/.test(t)) return 'quadratics';
+  if(/(function|graph|domain|range|intercept|slope|gradient)/.test(t)) return 'functions';
+  if(/(log|ln|exponent|power)/.test(t)) return 'exponents';
+  if(/(probability|combinations|permutations|events|outcomes)/.test(t)) return 'probability';
+  if(/(derivative|differentiate|limit|rate of change)/.test(t)) return 'calculus';
+  if(/(triangle|circle|parallel|perpendicular|theorem|euclid)/.test(t)) return 'geometry';
+  return 'algebra';
+}
+
+function explain(text, topicSel){
+  const topic = topicSel==='auto' ? detectTopic(text) : topicSel;
+  try{
+    // handle commands like graph y=..., factor ..., solve ...
+    if(/^\s*(graph|plot)\b/i.test(text)){
+      const expr = text.replace(/^\s*(graph|plot)\b/i,'').trim();
+      visualiseFunction(expr);
+      return `I graphed ${fmtMath(expr)} on the board. Try moving parameters for deeper insight.`;
+    }
+    if(/^\s*factor\b/i.test(text)){
+      const poly = text.replace(/^\s*factor\b/i,'').trim();
+      return factorQuadratic(poly);
+    }
+    if(/^\s*solve\b/i.test(text)){
+      const eqn = text.replace(/^\s*solve\b/i,'').trim();
+      return solveEquation(eqn);
+    }
+  }catch(err){
+    console.warn(err);
+  }
+
+  const bank = {
+    algebra: `Algebra is about manipulating symbols using rules. A common task is solving a linear equation like $2x+3=11$. \n\n**Steps**:\n1. Subtract 3 from both sides → $2x=8$.\n2. Divide both sides by 2 → $x=4$.\n\nKey idea: whatever you do to one side, do to the other.`,
+    quadratics: explainQuadraticsIntro(),
+    functions: explainFunctionsIntro(),
+    trig: explainTrigIntro(),
+    geometry: `In Euclidean geometry we reason about shapes and prove facts from axioms. Example: in a triangle, interior angles add to $180^\circ$.\n\n**Reason**: Draw a line parallel to a side through the opposite vertex; alternate interior angles create the sum.`,
+    exponents: `Laws of exponents: $a^m\cdot a^n=a^{m+n}$, $(a^m)^n=a^{mn}$, $a^{-n}=\dfrac1{a^n}$. For logs: $\log_a(xy)=\log_a x+\log_a y$.`,
+    probability: `Probability measures likelihood on $[0,1]$. For independent events $A,B$: $P(A\cap B)=P(A)P(B)$. Combinations: ${fmtMath('^n C_r = \\dfrac{n!}{r!(n-r)!}')} `. ,
+    calculus: `The derivative is the instantaneous rate of change. For $f(x)=x^2$, ${fmtMath('f\'(x)=2x')} using the power rule.`
+  }
+  return bank[topic];
+}
+
+function explainQuadraticsIntro(){
+  return `A quadratic is of the form ${fmtMath('y=ax^2+bx+c')}.\n\n**Three useful forms**\n• Standard: $ax^2+bx+c$\n• Factored: $a(x-r_1)(x-r_2)$ (roots where $y=0$)\n• Vertex: $a(x-h)^2+k$ (vertex $(h,k)$).\n\n**Discriminant** ${fmtMath('\Delta=b^2-4ac')} tells how many real roots: \n• $\Delta>0$ two roots • $\Delta=0$ one root • $\Delta<0$ none.\n\n**Example**: Solve ${fmtMath('x^2-5x+6=0')}. Factor → $(x-2)(x-3)=0$ so $x=2$ or $x=3$.
+  `;
+}
+
+function explainFunctionsIntro(){
+  return `A function pairs each input $x$ with exactly one output $y=f(x)$.\n**Key features**: domain, range, intercepts, turning points, asymptotes.\n**Line**: ${fmtMath('y=mx+c')} slope $m$, intercept $c$.\n**Parabola**: vertex $(h,k)$ in ${fmtMath('y=a(x-h)^2+k')}. Changing $a$ stretches, $h$ shifts left/right, $k$ up/down.`
+}
+
+function explainTrigIntro(){
+  return `Trigonometry links angles and side ratios. On the unit circle, ${fmtMath('x=\cos\theta')} and ${fmtMath('y=\sin\theta')}.\nIn a right triangle: **SOH·CAH·TOA**. Example: if $\theta=30^\circ$ and hypotenuse $=10$, then ${fmtMath('\sin30^\circ=1/2')} so opposite $=5$. Use the visualiser to see this.`
+}
+
+/***********************
+ * Algebra helpers
+ ***********************/
+function parseQuadratic(poly){
+  // expects like x^2-5x+6 or 2x^2+3x-5
+  const t = poly.replace(/\s+/g,'');
+  const m = t.match(/^([+-]?\d*)x\^2([+-]?\d*)x([+-]?\d+)$/i);
+  if(!m) return null;
+  const a = m[1]===''||m[1]==='+'?1:(m[1]==='-'?-1:parseFloat(m[1]));
+  const b = m[2]===''||m[2]==='+'?1:(m[2]==='-'?-1:parseFloat(m[2]));
+  const c = parseFloat(m[3]);
+  return {a,b,c};
+}
+
+function factorQuadratic(poly){
+  const qc = parseQuadratic(poly);
+  if(!qc) return `I can factor simple quadratics like ${fmtMath('x^2-5x+6')} (no spaces). Try again or ask me to complete the square.`;
+  const {a,b,c} = qc;
+  if(a!==1){
+    // try AC method for small integers
+    const ac = a*c;
+    for(let m=-Math.abs(ac); m<=Math.abs(ac); m++){
+      if(m===0) continue;
+      if(ac % m !==0) continue;
+      const n = ac/m;
+      if(m+n===b){
+        const g1 = gcd(a,m), g2 = gcd(n,c);
+        const p1 = `${a/g1}x+${m/g1}`;
+        const p2 = `${g1}x+${g2}`; // heuristic
+      }
+    }
+  }
+  const disc = b*b-4*a*c;
+  if(disc<0) return `No real factors since ${fmtMath('b^2-4ac<0')}.`;
+  const r1 = (-b+Math.sqrt(disc))/(2*a);
+  const r2 = (-b-Math.sqrt(disc))/(2*a);
+  const f1 = `(x${r1>=0?'-':'+'}${Math.abs(r1)})`;
+  const f2 = `(x${r2>=0?'-':'+'}${Math.abs(r2)})`;
+  return `Factored form: ${fmtMath(`${a!==1?a:''}${f1}${f2}`)}. Roots at ${fmtMath(`x=${r1}`)} and ${fmtMath(`x=${r2}`)}.`
+}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+
+function solveEquation(eqn){
+  // supports linear/quadratic and simple trig like 2sin(x)=√3
+  const t = eqn.replace(/\s+/g,'');
+  if(/x\^2/.test(t)){
+    const m = t.match(/^([+-]?\d*)x\^2([+-]?\d*)x([+-]?\d+)=0$/);
+    if(m){
+      const a = m[1]===''||m[1]==='+'?1:(m[1]==='-'?-1:parseFloat(m[1]));
+      const b = m[2]===''||m[2]==='+'?1:(m[2]==='-'?-1:parseFloat(m[2]));
+      const c = parseFloat(m[3]);
+      const D=b*b-4*a*c;
+      if(D<0) return `No real roots because ${fmtMath('b^2-4ac<0')}.`;
+      const r1=(-b+Math.sqrt(D))/(2*a), r2=(-b-Math.sqrt(D))/(2*a);
+      return `Using the quadratic formula ${fmtMath('x=\\frac{-b\pm\sqrt{b^2-4ac}}{2a}')}, we get ${fmtMath(`x=${r1}`)} and ${fmtMath(`x=${r2}`)}.`
+    }
+  }
+  if(/sin|cos|tan/.test(t)){
+    // very small trig handler of form k*sin(x)=c, x in degrees 0..360
+    const m = t.match(/([0-9.]+)?(sin|cos|tan)\(x\)=([0-9.√\/-]+)/);
+    if(m){
+      const k = m[1]?parseFloat(m[1]):1;
+      const fn = m[2];
+      const rhs = m[3].replace('√','Math.sqrt( )');
+      let c;
+      try{ c = math.evaluate(m[3].replace('√','sqrt(1)')) }catch{ c = null }
+      c = (m[3].includes('√3'))?Math.sqrt(3): (m[3].includes('√2'))?Math.sqrt(2): parseFloat(m[3]);
+      const val = c/k;
+      if(fn==='sin'){
+        const base = Math.asin(val)*180/Math.PI;
+        const s1 = Math.round(base*1000)/1000;
+        const s2 = Math.round((180-base)*1000)/1000;
+        return `General solutions in $[0^\u00b0,360^\u00b0)$: ${fmtMath(`x=${s1}^\u00b0 \text{ or } x=${s2}^\u00b0`)}`
+      }
+      if(fn==='cos'){
+        const base = Math.acos(val)*180/Math.PI;
+        const s1 = Math.round(base*1000)/1000;
+        const s2 = Math.round((360-base)*1000)/1000;
+        return `Solutions: ${fmtMath(`x=${s1}^\u00b0 \text{ or } x=${s2}^\u00b0`)}`
+      }
+      if(fn==='tan'){
+        const base = Math.atan(val)*180/Math.PI;
+        const s = Math.round(base*1000)/1000;
+        return `Solutions: ${fmtMath(`x=${s}^\u00b0 + 180^\u00b0k`)}`
+      }
+    }
+  }
+  // fallback use math.js to try solving simple linear forms ax+b=c
+  try{
+    const parts = t.split('=');
+    if(parts.length===2){
+      const lhs = math.simplify(parts[0]);
+      const rhs = math.simplify(parts[1]);
+      const eq = math.simplify(`${parts[0]}-(${parts[1]})`);
+      const coeff = eq.coefficients('x');
+      // naive: if eq is px+q -> x=-q/p
+      const poly = math.polynomial(eq);
+    }
+  }catch{}
+  return `I can solve linear/quadratic and basic trig. Try something like ${fmtMath('x^2-5x+6=0')} or ${fmtMath('2\,\sin(x)=\sqrt{3}')} (degrees).`;
+}
+
+/***********************
+ * Visualisers
+ ***********************/
+const vizControls = $('#vizControls');
+const vizKind = $('#vizKind');
+const boardEl = $('#board');
+
+function clearBoard(){ boardEl.innerHTML=''; }
+
+function slider(id,label,min,max,step,val){
+  return `<div style="margin:6px 0"><label>${label}: <b id="lab-${id}">${val}</b></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"/></div>`
+}
+
+function drawAxes(ctx,w,h){
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#0b1424';
+  ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle = '#223047';
+  ctx.lineWidth = 1;
+  // grid
+  for(let x=0;x<w;x+=25){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  // axes
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 2;
+  ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();
+}
+
+function toCanvasX(x,w,scale){return w/2 + x*scale}
+function toCanvasY(y,h,scale){return h/2 - y*scale}
+
+function makeCanvas(){
+  const c = document.createElement('canvas');
+  c.width = Math.min(boardEl.clientWidth-4, 900);
+  c.height = 420;
+  c.style.width = '100%';
+  c.style.borderRadius = '12px';
+  c.style.border = '1px solid #223047';
+  boardEl.innerHTML='';
+  boardEl.appendChild(c);
+  return c;
+}
+
+function visualiseParabola(){
+  vizControls.innerHTML =
+    slider('a','a',-3,3,0.1,1) +
+    slider('h','h',-5,5,0.1,0) +
+    slider('k','k',-5,5,0.1,0);
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const scale = 30;
+
+  function draw(){
+    const a = parseFloat($('#a').value), h=parseFloat($('#h').value), k=parseFloat($('#k').value);
+    $('#lab-a').textContent=a; $('#lab-h').textContent=h; $('#lab-k').textContent=k;
+    drawAxes(ctx,c.width,c.height);
+    ctx.strokeStyle = '#10b981'; ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let px=-15; px<=15; px+=0.05){
+      const x=px; const y = a*(x-h)*(x-h)+k;
+      const cx=toCanvasX(x,c.width,scale), cy=toCanvasY(y,c.height,scale);
+      if(px===-15) ctx.moveTo(cx,cy); else ctx.lineTo(cx,cy);
+    }
+    ctx.stroke();
+    // vertex and axis
+    ctx.fillStyle='#22d3ee';
+    ctx.beginPath();ctx.arc(toCanvasX(h,c.width,scale),toCanvasY(k,c.height,scale),4,0,Math.PI*2);ctx.fill();
+    ctx.font='12px ui-sans-serif';ctx.fillText(`Vertex (${h}, ${k})`, toCanvasX(h,c.width,scale)+8, toCanvasY(k,c.height,scale)-6);
+  }
+  $$('#a,#h,#k').forEach(el=>el.addEventListener('input',draw));
+  draw();
+}
+
+function visualiseLine(){
+  vizControls.innerHTML = slider('m','m (slope)',-5,5,0.1,1) + slider('c0','c (intercept)',-5,5,0.1,0);
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const scale = 30;
+  function draw(){
+    const m=parseFloat($('#m').value), cc=parseFloat($('#c0').value);
+    $('#lab-m').textContent=m; $('#lab-c0').textContent=cc;
+    drawAxes(ctx,c.width,c.height);
+    ctx.strokeStyle='#10b981'; ctx.lineWidth=2; ctx.beginPath();
+    // y=mx+c -> two points
+    const x1=-15, x2=15; const y1=m*x1+cc, y2=m*x2+cc;
+    ctx.moveTo(toCanvasX(x1,c.width,scale), toCanvasY(y1,c.height,scale));
+    ctx.lineTo(toCanvasX(x2,c.width,scale), toCanvasY(y2,c.height,scale));
+    ctx.stroke();
+  }
+  $$('#m,#c0').forEach(el=>el.addEventListener('input',draw));
+  draw();
+}
+
+function visualiseUnitCircle(){
+  vizControls.innerHTML = slider('theta','θ (degrees)',0,360,1,30);
+  const c = makeCanvas(); const ctx=c.getContext('2d');
+  function draw(){
+    const th = parseFloat($('#theta').value)*Math.PI/180;
+    $('#lab-theta').textContent=Math.round(th*180/Math.PI);
+    const w=c.width,h=c.height; ctx.clearRect(0,0,w,h);
+    drawAxes(ctx,w,h);
+    const r=120, cx=w/2, cy=h/2;
+    ctx.strokeStyle='#22d3ee';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+    const x=Math.cos(th), y=Math.sin(th);
+    // radius
+    ctx.strokeStyle='#10b981';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx + x*r, cy - y*r);ctx.stroke();
+    // point
+    ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(cx + x*r, cy - y*r, 5, 0, Math.PI*2);ctx.fill();
+    // labels
+    ctx.fillStyle='#e5e7eb';ctx.font='14px ui-sans-serif';
+    ctx.fillText(`cos θ = ${x.toFixed(3)}`, 12, 24);
+    ctx.fillText(`sin θ = ${y.toFixed(3)}`, 12, 44);
+  }
+  $('#theta').addEventListener('input',draw); draw();
+}
+
+function visualiseTriangle(){
+  vizControls.innerHTML = slider('ang','θ (degrees)',5,85,1,30) + slider('hyp','Hypotenuse',1,20,0.5,10);
+  const c = makeCanvas(); const ctx=c.getContext('2d');
+  function draw(){
+    const th = parseFloat($('#ang').value)*Math.PI/180;
+    const hyp = parseFloat($('#hyp').value);
+    $('#lab-ang').textContent=Math.round(th*180/Math.PI); $('#lab-hyp').textContent=hyp;
+    const opp = hyp*Math.sin(th), adj=hyp*Math.cos(th);
+    const scale=12; const baseX=c.width/2 - adj*scale/2, baseY=c.height/2 + opp*scale/2;
+    drawAxes(ctx,c.width,c.height);
+    ctx.strokeStyle='#22d3ee';ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(baseX,baseY); ctx.lineTo(baseX+adj*scale, baseY); ctx.lineTo(baseX+adj*scale, baseY-opp*scale); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle='#e5e7eb';ctx.font='13px ui-sans-serif';
+    ctx.fillText(`opp = hyp·sinθ = ${opp.toFixed(2)}`, baseX+10, baseY-opp*scale/2);
+    ctx.fillText(`adj = hyp·cosθ = ${adj.toFixed(2)}`, baseX+adj*scale/2-40, baseY+16);
+  }
+  $$('#ang,#hyp').forEach(el=>el.addEventListener('input',draw)); draw();
+}
+
+function visualiseFunction(expr){
+  // attempts to plot y=expr in x variable
+  const c = makeCanvas(); const ctx = c.getContext('2d');
+  const scale = 30;
+  drawAxes(ctx,c.width,c.height);
+  ctx.strokeStyle='#10b981'; ctx.lineWidth=2; ctx.beginPath();
+  for(let px=-15; px<=15; px+=0.02){
+    const x=px;
+    let y=NaN;
+    try{ y = math.evaluate(expr.replace(/^y\s*=\s*/i,'').replace(/\^/g,'^'), {x}); }catch{}
+    if(!isFinite(y)) continue;
+    const cx=toCanvasX(x,c.width,scale), cy=toCanvasY(y,c.height,scale);
+    if(px===-15) ctx.moveTo(cx,cy); else ctx.lineTo(cx,cy);
+  }
+  ctx.stroke();
+}
+
+function buildVisualiser(){
+  clearBoard();
+  const kind = vizKind.value;
+  if(kind==='parabola') visualiseParabola();
+  if(kind==='line') visualiseLine();
+  if(kind==='trig') visualiseUnitCircle();
+  if(kind==='triangle') visualiseTriangle();
+}
+
+vizKind.addEventListener('change', buildVisualiser);
+$('#btnResetViz').addEventListener('click', buildVisualiser);
+$('#btnSnapshot').addEventListener('click', ()=>{
+  const c = $('canvas', boardEl);
+  if(!c) return;
+  const url = c.toDataURL('image/png');
+  snapshots.push(url);
+  refreshSnapshots();
+});
+
+function refreshSnapshots(){
+  const wrap = $('#snaps');
+  $('#snapsEmpty').style.display = snapshots.length? 'none':'block';
+  wrap.innerHTML='';
+  snapshots.forEach((src,i)=>{
+    const d = document.createElement('div');
+    d.className='panel'; d.style.padding='8px';
+    d.innerHTML = `<img src="${src}" alt="snapshot ${i+1}" style="width:100%;border-radius:12px;border:1px solid #223047"/><div class="row" style="margin-top:6px"><a class="btn secondary" download="palesa-snapshot-${i+1}.png" href="${src}">Download</a><button class="btn ghost" data-i="${i}">Delete</button></div>`;
+    wrap.appendChild(d);
+  });
+  $$('#snaps .btn.ghost').forEach(btn=>btn.addEventListener('click', (e)=>{
+    const i = parseInt(e.currentTarget.getAttribute('data-i')); snapshots.splice(i,1); refreshSnapshots();
+  }));
+}
+
+/***********************
+ * Quiz Generator
+ ***********************/
+let currentQuestion = null;
+function newQuestion(){
+  const topic = $('#qTopic').value, diff = parseInt($('#qDiff').value);
+  const q = generateQuestion(topic, diff);
+  currentQuestion = q;
+  const html = renderQuestion(q);
+  addMsg(html,'palesa');
+}
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+
+function generateQuestion(topic, diff){
+  if(topic==='quadratics'){
+    // ax^2+bx+c=0 with integer roots
+    const r1=rnd(-5,5)||2, r2=rnd(-5,5)||3; const a = diff===3? rnd(2,3):1;
+    const b = -a*(r1+r2), c=a*r1*r2;
+    const stem = `Solve ${fmtMath(`${a}x^2${b>=0?'+':''}${b}x${c>=0?'+':''}${c}=0`)}`;
+    const sol = [r1,r2].sort((x,y)=>x-y);
+    const hints=[
+      `Compute discriminant ${fmtMath('b^2-4ac')}.`,
+      `Use quadratic formula ${fmtMath('x=\\frac{-b\pm\sqrt{b^2-4ac}}{2a}')}.`,
+      `Or factor to ${fmtMath(`a(x-${sol[0]})(x-${sol[1]})`)}`
+    ];
+    const opts = shuffle([`${sol[0]}, ${sol[1]}`, `${-sol[0]}, ${-sol[1]}`, `${sol[0]}`, `${sol[1]}`]);
+    return {topic, type:'mcq', stem, options:opts, answer:`${sol[0]}, ${sol[1]}`, hints, solution:`Roots are ${fmtMath(`x=${sol[0]}`)} and ${fmtMath(`x=${sol[1]}`)}.`};
+  }
+  if(topic==='trig'){
+    const ang = [30,45,60,120,150,210,225,300][rnd(0,7)];
+    const fn = ['sin','cos'][rnd(0,1)];
+    const stem = `Evaluate ${fmtMath(`${fn}(${ang}^\u00b0)`)}`;
+    const val = (fn==='sin'? Math.sin(ang*Math.PI/180): Math.cos(ang*Math.PI/180));
+    const nice = simplifySurd(val);
+    const wrong = shuffle(['1/2','√3/2','√2/2','-1/2','-√3/2','-√2/2']).slice(0,3);
+    const options = shuffle([nice, ...wrong]);
+    return {topic, type:'mcq', stem, options, answer:nice, hints:[`Think unit circle special angles.`], solution:`On the unit circle, ${fmtMath(`${fn}(${ang}^\u00b0)=${nice}`)}`};
+  }
+  if(topic==='functions'){
+    const m=rnd(-4,4)||2, c=rnd(-5,5);
+    const stem = `Find the $y$-intercept of ${fmtMath(`y=${m}x${c>=0?'+':''}${c}`)}`;
+    const ans = `${c}`; const options = shuffle([`${c}`, `${m}`, `${-c}`, `${m+c}`]);
+    return {topic, type:'mcq', stem, options, answer:ans, hints:[`Set ${fmtMath('x=0')}.`], solution:`At ${fmtMath('x=0')}, ${fmtMath(`y=${c}`)}.`};
+  }
+  if(topic==='exponents'){
+    const a=rnd(2,5), m=rnd(1,3), n=rnd(1,3);
+    const stem=`Simplify ${fmtMath(`${a}^{${m}}\cdot ${a}^{${n}}`)}`;
+    const ans=`${a}^{${m+n}}`; const options=shuffle([ans, `${a}^{${m*n}}`, `${a}^{${m-n}}`, `${a}^{${n-m}}`]);
+    return {topic, type:'mcq', stem, options, answer:ans, hints:[`Use ${fmtMath('a^m\cdot a^n=a^{m+n}')}`], solution:`Add exponents: ${fmtMath(`${a}^{${m}}\cdot ${a}^{${n}}=${a}^{${m+n}}`)}`};
+  }
+  if(topic==='probability'){
+    const red=rnd(1,5), blue=rnd(1,5); const total=red+blue;
+    const stem=`A bag has ${red} red and ${blue} blue balls. Probability of drawing red?`;
+    const ans=`${red}/${total}`; const options=shuffle([ans, `${blue}/${total}`, `${red}/${total-1}`, `${blue}/${total-1}`]);
+    return {topic,type:'mcq',stem,options,answer:ans,hints:[`Favourable / Total.`],solution:`${fmtMath(`P(\text{red})=${red}/${total}`)}`}
+  }
+  return {topic:'misc', type:'open', stem:'Explain completing the square for $x^2-6x+5$', answer:'', hints:[], solution:''};
+}
+
+function simplifySurd(v){
+  const s=Math.sign(v); v=Math.abs(v);
+  const close=(a,b)=>Math.abs(a-b)<1e-6;
+  if(close(v,0.5)) return '1/2';
+  if(close(v,Math.sqrt(3)/2)) return '√3/2';
+  if(close(v,Math.sqrt(2)/2)) return '√2/2';
+  if(close(v,-0.5)) return '-1/2';
+  return (s<0?'-':'')+v.toFixed(3);
+}
+
+function shuffle(a){return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
+
+function renderQuestion(q){
+  if(q.type==='mcq'){
+    const opts = q.options.map((o,i)=>`<div class="option" data-v="${o}">${fmtMath(o)}</div>`).join('');
+    return `<div class="meta">Practice: <b>${q.topic}</b></div><div>${q.stem}</div><div class="options">${opts}</div><div class="tick">Click an option, then try another question.</div>`
+  }
+  return `<div>${q.stem}</div>`
+}
+
+function attachOptionHandlers(){
+  $$('.option').forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(!currentQuestion) return;
+      const val = el.getAttribute('data-v');
+      el.classList.remove('incorrect','correct');
+      if(val===currentQuestion.answer){ el.classList.add('correct'); addMsg(`✅ Correct! ${currentQuestion.solution}`,'palesa'); }
+      else { el.classList.add('incorrect'); addMsg(`❌ Not quite. ${currentQuestion.hints[0]||''}`,'palesa'); }
+    })
+  })
+}
+
+$('#btnNewQ').addEventListener('click',()=>{ newQuestion(); setTimeout(attachOptionHandlers,50); });
+$('#btnReveal').addEventListener('click',()=>{ if(currentQuestion) addMsg(`Hint: ${currentQuestion.hints[0]||'Focus on definitions.'}`,'palesa'); });
+$('#btnSolution').addEventListener('click',()=>{ if(currentQuestion) addMsg(`Solution: ${currentQuestion.solution}`,'palesa'); });
+
+/***********************
+ * Chat flow
+ ***********************/
+function userAsk(){
+  const q = input.value.trim(); if(!q) return; input.value='';
+  addMsg(q,'user');
+  const topicSel = $('#topic').value;
+  const reply = explain(q, topicSel);
+  addMsg(reply,'palesa');
+}
+
+sendBtn.addEventListener('click', userAsk);
+input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') userAsk(); });
+
+/***********************
+ * Mode switching & tabs
+ ***********************/
+$('#modeBar').addEventListener('click',(e)=>{
+  if(!e.target.classList.contains('chip')) return;
+  $$('#modeBar .chip').forEach(c=>c.classList.remove('active'));
+  e.target.classList.add('active');
+  const m = e.target.getAttribute('data-mode');
+  $('#visualTool').style.display = m==='visual'?'block':'none';
+  $('#quizTool').style.display = m==='quiz'?'block':'none';
+  if(m==='visual'){ buildVisualiser(); selectTab('board'); }
+});
+
+function selectTab(id){
+  $$('.tab').forEach(t=>t.classList.remove('active'));
+  $$('.tab').find(t=>t.dataset.tab===id).classList.add('active');
+  $('#pane-board').style.display = id==='board'? 'block':'none';
+  $('#pane-snapshots').style.display = id==='snapshots'? 'block':'none';
+}
+
+$('.tabs').addEventListener('click',(e)=>{
+  if(!e.target.classList.contains('tab')) return; selectTab(e.target.dataset.tab);
+});
+
+/***********************
+ * Boot
+ ***********************/
+addMsg(`<div class="meta">Palesa</div>Hi! I\'m <b>Palesa</b>, your Grade 10–12 maths study buddy. Ask me to explain a concept, use the <b>Visualise</b> mode for dynamic graphs, or hit <b>Practice</b> to quiz yourself.`, 'palesa');
+renderKatex(document.body);
+</script>
+</body>
+</html>
